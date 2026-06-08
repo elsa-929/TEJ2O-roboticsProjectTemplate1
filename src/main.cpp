@@ -1,5 +1,7 @@
 #include "main.h"
 
+ASSET(path_txt); 
+
 // --- Motors ---
 // Standard PROS motor groups. (Negative ports reverse the motor)
 MotorGroup leftMotors({1, 9});
@@ -90,6 +92,14 @@ void competition_initialize() { // for routines and adjustments before a match s
 void autonomous() {} // autonomous period; write something here as the challenge?
 
 
+// path
+void follow_path() { // follow the path defined in the asset file
+    chassis.setPose(0, 0, 0);
+    chassis.follow(path_txt, 10, 2000); // (asset name, lookahead distance, timeout (in milliseconds))
+    chassis.waitUntilDone(); // wait until the robot finishes following the path before moving on to the next line of code
+}
+
+
 // Runs the operator control code.
 void opcontrol() { // primary function of driver-controlled movement. runs an infinite loop getting joystick inputs
     // Thanks to PROS_USE_SIMPLE_NAMES, we can just say CONTROLLER_MASTER
@@ -124,9 +134,7 @@ void opcontrol() { // primary function of driver-controlled movement. runs an in
 
         // --- Metric Movement Test (~30cm) ---
         if (master.get_digital_new_press(DIGITAL_X)) { // if the X button was just pressed
-            chassis.setPose(0, 0, 0); // set the robot's position to (0, 0) with a heading of 0 degrees
-            chassis.moveToPoint(0, 11.81, 2000); // move to the point (0, 11.81) with a timeout of 2000 milliseconds
-            chassis.waitUntilDone(); // ensures the robot finishes current movement before procdeding to next line of code
+            follow_path(); // follow the predefined path
         }
 
         // --- Manual Drive Logic ---
@@ -158,7 +166,7 @@ void opcontrol() { // primary function of driver-controlled movement. runs an in
         float currentTrayPos = trayMotor.get_position(); // get current position of the tray lift motor
 
         // --- Lift Control ---
-        if (master.get_digital((DIGITAL_R1) && (currentLiftPos < LIFT_MAX_POS))) { // if pressed and lift is below max height
+        if (master.get_digital(DIGITAL_R1) && (currentLiftPos < LIFT_MAX_POS)) { // if pressed and lift is below max height
             liftMotor.move(ARM_UP_MAX_SPEED); // move lift up at max speed
         } else if ((master.get_digital(DIGITAL_L1)) && (currentLiftPos > 0)) { // if pressed and lift is above 0
             liftMotor.move(-ARM_DOWN_MAX_SPEED); // move lift down at max speed            
@@ -167,7 +175,7 @@ void opcontrol() { // primary function of driver-controlled movement. runs an in
         }
 
         // --- Tray Lift Control ---
-        if (master.get_digital((DIGITAL_UP) && (currentTrayPos < TRAY_MAX_POS))) { // if pressed and tray lift is below max height
+        if (master.get_digital(DIGITAL_UP) && (currentTrayPos < TRAY_MAX_POS)) { // if pressed and tray lift is below max height
             trayMotor.move(TRAY_OUT_SPEED); // move tray lift up at max speed
         } else if ((master.get_digital(DIGITAL_DOWN)) && (currentTrayPos > 0)) { // if pressed and tray lift is above 0
             trayMotor.move(TRAY_IN_SPEED); // move tray lift down at max speed   
